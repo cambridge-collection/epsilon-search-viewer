@@ -89,7 +89,7 @@ const show_snippets = ref(false)
                 (show_snippets || index <= 2)
               "
                 v-show="index <= 2 || show_snippets"
-                v-for="(snippet, index) in item.highlighting"
+                v-for="(snippet, index) in (item.highlighting as string[])"
                 v-html="
                 '&#x02026;' +
                 snippet
