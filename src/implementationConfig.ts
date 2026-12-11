@@ -4,7 +4,7 @@
 /* Boolean toggle controlling whether _tracer_bullet should output to console log */
 const debug: boolean = false
 
-const api_url: string = 'https://editorial-search.epsilon.ac.uk'
+const api_url: string = import.meta.env.VITE_API_URL
 
 type Facet = {
   name: string;
@@ -46,6 +46,13 @@ const facet_key: Record<string, Facet> = {
   'f1-cdl-images-linked': { name: 'CDL images linked', count: 5 },
 }
 
+const extra_facets: string[] = (import.meta.env.VITE_EXTRA_FACETS ?? '').split(',').map(f => f.trim()).filter(Boolean)
+const unknown_facets: string[] = extra_facets.filter(f => !(f in facet_key))
+// FacetBlock reads facet_key[facet].name, so an unknown facet would break the sidebar.
+if (unknown_facets.length) {
+  console.warn(`VITE_EXTRA_FACETS: ignoring facets not defined in facet_key: ${unknown_facets.join(', ')}`)
+}
+
 /*  An ordered array of the facet buckets to be displayed in the sidebar */
 const desired_facets: string[] = ['f1-author',
   'f1-addressee',
@@ -55,7 +62,7 @@ const desired_facets: string[] = ['f1-author',
   'f1-repository',
   'f1-contributor',
   'f1-transcription-available',
-  'f1-cdl-images-linked']
+  ...extra_facets.filter(f => f in facet_key)]
 
 /* Facets that are expandable */
 const expandable: string[] = [

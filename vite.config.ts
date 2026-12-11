@@ -24,11 +24,33 @@ function stripOsFiles(): Plugin {
   }
 }
 
+// A .env.[mode].local override pointing at a local API also applies to builds, so refuse to ship one.
+function guardApiUrl(): Plugin {
+  return {
+    name: 'guard-api-url',
+    apply: 'build',
+    configResolved(config) {
+      const url: string | undefined = config.env.VITE_API_URL
+      if (!url) {
+        throw new Error(`Refusing to build ${config.mode}: VITE_API_URL is not set (check .env.${config.mode})`)
+      }
+      if (/^https?:\/\/(localhost|127\.0\.0\.1)/i.test(url)) {
+        throw new Error(`Refusing to build ${config.mode}: VITE_API_URL is a local dev URL: ${url}`)
+      }
+      if (!/^https:\/\//i.test(url)) {
+        throw new Error(`Refusing to build ${config.mode}: VITE_API_URL must use https:// — got: ${url}`)
+      }
+      config.logger.info(`Building ${config.mode} against ${url}`)
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     vue(),
     stripOsFiles(),
+    guardApiUrl(),
   ],
   resolve: {
     alias: {

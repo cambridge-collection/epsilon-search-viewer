@@ -2,11 +2,7 @@
 
 Epsilon Search Result Viewer is a Vue3 Single-Page Application (SPA) that displays results from the Epsilon Search API.
 
-The repository contains a separate release branch for each of Epsilon’s release environments:
-
-- `epsilon-editorial`: (editorial release)
-- `epsilon-staging`: (staging release)
-- `epsilon-production`: (production release) 
+Each of Epsilon’s release environments (editorial, staging and production) is built from the same code. The settings that differ between them live in `.env.editorial`, `.env.staging` and `.env.production`.
 
 ## Installation
 
@@ -14,7 +10,6 @@ The repository contains a separate release branch for each of Epsilon’s releas
 
        git clone git@github.com:cambridge-collection/epsilon-search-viewer.git
        cd epsilon-search-viewer
-       git switch epsilon-editorial # Or whatever branch you want
 
 2. **Install Dependencies:**
 
@@ -28,12 +23,10 @@ The runtime configuration is handled via the `src/implementationConfig.ts` file.
   A boolean (`debug`) that controls whether detailed logging is output to the console to aid development and troubleshooting.
 
 - **API URL:**  
-  The `api_url` variable specifies the endpoint for the search API. When developing against a local instance of the Epsilon Solr/Epsilon Search API, it should be set to `http://localhost`. **This is currently the only way to test protected environments.**
-  
-  **When building for deployment be sure to change this `api_url` to the actual endpoint for the environment.**
+  `api_url` is read from `VITE_API_URL` in the environment's `.env` file. To develop against a local instance of the Epsilon Solr/Epsilon Search API, create a git-ignored `.env.editorial.local` containing `VITE_API_URL=http://localhost`. **This is currently the only way to test protected environments.**
   
 - **Facets Definition:**  
-  The `facet_key` object defines the facets available for filtering search results in that environment. These will be different for the Editorial and Staging/Production instances.
+  The `facet_key` object defines the facets available for filtering search results. `desired_facets` lists the facets shown in the sidebar; any facets named in the environment's `VITE_EXTRA_FACETS` (comma-separated) are appended to it. Extra facets missing from `facet_key` are skipped with a console warning.
   
   Each facet or subfacet definition includes:
 
@@ -51,7 +44,7 @@ Example snippet from `src/implementationConfig.ts`:
        const debug: boolean = true
        
        /* API URL for the search backend */
-       const api_url: string = 'https://epsilon-editorial-search.cudl-sandbox.net'
+       const api_url: string = import.meta.env.VITE_API_URL
        
        /* Facet definitions for the handling and display of URL facet parameters to UI facets */
        type Facet = {
@@ -94,21 +87,23 @@ Example snippet from `src/implementationConfig.ts`:
 
 ## Development
 
-To run the application in development mode with hot-reloading:
+To run the application in development mode with hot-reloading, using the editorial settings:
 
        npm run dev
+
+Use `npm run dev:staging` or `npm run dev:production` for those environments' settings.
 
 Once running, open your browser and navigate to `http://localhost:5173` (or the configured port) to view the application.
 
 ## Build
 
-**Be sure that you change the `api_url` in `implementationConfig.ts` to the proper server before building.**
+Build for a specific environment:
 
-To build the application for production, run:
+       npm run build:editorial
+       npm run build:staging
+       npm run build:production
 
-       npm run build
-
-The `prebuild` step runs `scripts/guard-build.mjs`, which refuses to build if `api_url` points at `localhost` or `127.0.0.1`, or doesn't use `https://`. `npm run build-only` skips this check.
+The build refuses to run if the environment's `VITE_API_URL` is missing, points at `localhost` or `127.0.0.1`, or doesn't use `https://`. This catches a local override left in `.env.<environment>.local`.
 
 The production-ready files will be generated in the `dist/` directory.
 
